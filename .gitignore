@@ -1,0 +1,9 @@
+# 手稿素材暂不入库
+/公考/素材/
+
+# 系统/临时文件
+Thumbs.db
+desktop.ini
+~$*
+.~*
+.DS_Store
