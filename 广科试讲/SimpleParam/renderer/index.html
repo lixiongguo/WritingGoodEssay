@@ -1,0 +1,59 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="UTF-8" />
+    <title>Tutte 参数化实验</title>
+    <link rel="stylesheet" href="./styles.css" />
+    <script type="importmap">
+      {
+        "imports": {
+          "three": "../node_modules/three/build/three.module.js",
+          "three/addons/": "../node_modules/three/examples/jsm/"
+        }
+      }
+    </script>
+  </head>
+  <body>
+    <div id="app">
+      <aside class="panel">
+        <h1 class="title">Tutte 参数化实验</h1>
+        <p class="subtitle">
+          均匀权重 <span class="math">k<sub>ij</sub> ≡ 1</span>，边界固定到圆周，内部顶点取邻居坐标的算术平均。
+        </p>
+        <p class="hint">
+          在左侧 3D 模型上按住左键拖动，可旋转视角；展开后左侧显示棋盘格纹理。
+        </p>
+
+        <label class="field-label" for="model-select">选择模型（SimpleParam/models）</label>
+        <select id="model-select" class="model-select"></select>
+
+        <button id="btn-refresh" class="btn" type="button">刷新模型列表</button>
+        <button id="btn-run" class="btn primary" type="button">运行 Tutte 参数化</button>
+
+        <div class="field-label">计算信息</div>
+        <pre id="stats" class="stats"></pre>
+      </aside>
+
+      <main class="views">
+        <section class="view-card">
+          <h2 id="title-3d" class="view-title">原始 3D 三角网格（可拖动旋转）</h2>
+          <div id="view3d" class="viewport"></div>
+        </section>
+        <section class="view-card">
+          <h2 id="title-2d" class="view-title">
+            Tutte 参数化：黑白棋盘格纹理，内部顶点 = 邻居平均（<span class="math">k<sub>ij</sub> ≡ 1</span>）
+          </h2>
+          <div id="view2d-wrap" class="viewport">
+            <canvas id="view2d"></canvas>
+          </div>
+        </section>
+      </main>
+
+      <footer id="statusbar" class="statusbar">就绪</footer>
+    </div>
+
+    <div id="toast" class="toast" role="alert" hidden></div>
+
+    <script type="module" src="./app.js"></script>
+  </body>
+</html>
