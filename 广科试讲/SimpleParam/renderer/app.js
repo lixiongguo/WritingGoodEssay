@@ -104,7 +104,7 @@ async function loadModel(name) {
   state.nInterior = 0;
   state.current = { name };
 
-  view3d.setMesh(state.verts, state.tris);
+  view3d.setMesh(state.verts, state.tris, boundary);
   view3d.setUV(null);
   view3d.resetView();
   view2d.setData(state.tris, null);

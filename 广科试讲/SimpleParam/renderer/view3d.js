@@ -1,5 +1,8 @@
 import * as THREE from "three";
 import { OrbitControls } from "three/addons/controls/OrbitControls.js";
+import { Line2 } from "three/addons/lines/Line2.js";
+import { LineGeometry } from "three/addons/lines/LineGeometry.js";
+import { LineMaterial } from "three/addons/lines/LineMaterial.js";
 import { CHECKER_CELLS, CHECKER_LIM } from "./core/tutte.js";
 
 THREE.ColorManagement.enabled = false;
@@ -50,6 +53,8 @@ export class View3D {
     this.geometry = null;
     this.tris = null;
     this.uv = null;
+    this.boundaryLine = null;
+    this.lineMaterial = null;
 
     this.renderer = new THREE.WebGLRenderer({ antialias: true });
     this.renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
@@ -81,6 +86,9 @@ export class View3D {
       vertexShader: VERTEX_SHADER,
       fragmentShader: FRAGMENT_SHADER,
       side: THREE.DoubleSide,
+      polygonOffset: true,
+      polygonOffsetFactor: 1,
+      polygonOffsetUnits: 1,
     });
 
     this.resizeObserver = new ResizeObserver(() => this.onResize());
@@ -116,6 +124,7 @@ export class View3D {
   }
 
   updateFrustum(w, h) {
+    if (this.lineMaterial) this.lineMaterial.resolution.set(w, h);
     const aspect = w / h;
     const halfMin = this.radius / FIT_RATIO;
     let halfW;
@@ -157,11 +166,20 @@ export class View3D {
       this.geometry.dispose();
       this.geometry = null;
     }
+    if (this.boundaryLine) {
+      this.scene.remove(this.boundaryLine);
+      this.boundaryLine.geometry.dispose();
+      this.boundaryLine = null;
+    }
+    if (this.lineMaterial) {
+      this.lineMaterial.dispose();
+      this.lineMaterial = null;
+    }
     this.tris = null;
     this.uv = null;
   }
 
-  setMesh(verts, tris) {
+  setMesh(verts, tris, boundary) {
     this.clear();
 
     const min = [Infinity, Infinity, Infinity];
@@ -249,6 +267,31 @@ export class View3D {
     this.mesh = new THREE.Mesh(geometry, this.material);
     this.mesh.frustumCulled = false;
     this.scene.add(this.mesh);
+
+    if (boundary && boundary.length > 0) {
+      const loop = [];
+      for (const idx of boundary) {
+        const v = verts[idx];
+        loop.push(v[0] - center[0], v[1] - center[1], v[2] - center[2]);
+      }
+      loop.push(
+        verts[boundary[0]][0] - center[0],
+        verts[boundary[0]][1] - center[1],
+        verts[boundary[0]][2] - center[2]
+      );
+      const lineGeometry = new LineGeometry();
+      lineGeometry.setPositions(loop);
+      this.lineMaterial = new LineMaterial({
+        color: 0xdc143c,
+        linewidth: 2.4,
+        depthTest: true,
+      });
+      this.boundaryLine = new Line2(lineGeometry, this.lineMaterial);
+      this.boundaryLine.computeLineDistances();
+      this.boundaryLine.frustumCulled = false;
+      this.boundaryLine.renderOrder = 2;
+      this.scene.add(this.boundaryLine);
+    }
 
     const w = this.container.clientWidth;
     const h = this.container.clientHeight;
