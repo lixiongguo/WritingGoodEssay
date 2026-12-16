@@ -7,3 +7,5 @@ desktop.ini
 .~*
 .DS_Store
 /素材/其他
+
+*.pyc
