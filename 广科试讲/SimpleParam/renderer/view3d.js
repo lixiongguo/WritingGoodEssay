@@ -12,12 +12,18 @@ const INITIAL_ELEV = 18.0;
 const INITIAL_AZIM = -70.0;
 const FIT_RATIO = 0.88;
 
+/** 3D 三角网格边内芯的屏幕空间粗细（像素）。 */
+const EDGE_WIDTH = 0.9;
+
 const VERTEX_SHADER = /* glsl */ `
+  attribute vec3 barycentric;
   varying vec3 vNormal;
   varying vec2 vUv;
+  varying vec3 vBary;
   void main() {
     vNormal = normal;
     vUv = uv;
+    vBary = barycentric;
     gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
   }
 `;
@@ -27,8 +33,10 @@ const FRAGMENT_SHADER = /* glsl */ `
   uniform float uCells;
   uniform float uLim;
   uniform vec3 uLight;
+  uniform float uEdgeWidth;
   varying vec3 vNormal;
   varying vec2 vUv;
+  varying vec3 vBary;
   void main() {
     float ndl = abs(dot(normalize(vNormal), normalize(uLight)));
     float shade = 0.42 + 0.58 * ndl;
@@ -40,6 +48,21 @@ const FRAGMENT_SHADER = /* glsl */ `
     } else {
       gray = 0.45 + 0.55 * shade;
     }
+
+    // 三角形重心坐标 → 到最近边的屏幕像素距离：
+    // fwidth 给出每像素的重心坐标变化量，据此换算出恒定像素宽度的网格边，
+    // 不会因三角形投影变小而把网格边撑粗。直接在面片着色阶段完成，
+    // 因此不存在与面片之间的 z-fighting。
+    vec3 d = max(fwidth(vBary), vec3(1e-6));
+    vec3 px = vBary / d;
+    float dist = min(min(px.x, px.y), px.z);
+    float core = 1.0 - smoothstep(0.0, uEdgeWidth, dist);
+    float halo = 1.0 - smoothstep(0.0, uEdgeWidth * 2.2, dist);
+
+    // 网格边只做轻度提亮/压暗，棋盘格的黑白对比仍然透得出来
+    gray = mix(gray, 0.92, halo * 0.45);
+    gray = mix(gray, 0.18, core * 0.75);
+
     gl_FragColor = vec4(vec3(gray), 1.0);
   }
 `;
@@ -82,6 +105,7 @@ export class View3D {
         uCells: { value: CHECKER_CELLS },
         uLim: { value: CHECKER_LIM },
         uLight: { value: new THREE.Vector3(0, -1, 0) },
+        uEdgeWidth: { value: EDGE_WIDTH },
       },
       vertexShader: VERTEX_SHADER,
       fragmentShader: FRAGMENT_SHADER,
@@ -210,6 +234,8 @@ export class View3D {
     const positions = new Float32Array(n * 9);
     const normals = new Float32Array(n * 9);
     const uvs = new Float32Array(n * 6);
+    // 重心坐标：用于在片元着色阶段画出等宽的三角网格边
+    const barycentric = new Float32Array(n * 9);
     for (let t = 0; t < n; t++) {
       const [a, b, c] = tris[t];
       const p0 = [
@@ -253,12 +279,16 @@ export class View3D {
         normals[base + k * 3] = nx;
         normals[base + k * 3 + 1] = ny;
         normals[base + k * 3 + 2] = nz;
+        barycentric[base + k * 3] = k === 0 ? 1 : 0;
+        barycentric[base + k * 3 + 1] = k === 1 ? 1 : 0;
+        barycentric[base + k * 3 + 2] = k === 2 ? 1 : 0;
       }
     }
 
     const geometry = new THREE.BufferGeometry();
     geometry.setAttribute("position", new THREE.BufferAttribute(positions, 3));
     geometry.setAttribute("normal", new THREE.BufferAttribute(normals, 3));
+    geometry.setAttribute("barycentric", new THREE.BufferAttribute(barycentric, 3));
     this.uvAttribute = new THREE.BufferAttribute(uvs, 2);
     geometry.setAttribute("uv", this.uvAttribute);
     this.geometry = geometry;
