@@ -1,6 +1,6 @@
 import { CHECKER_CELLS, CHECKER_LIM, CHECKER_ALPHA } from "./core/tutte.js";
 
-const BG = "#e5e7eb";
+const BG = "#e8e8e8";
 const WHITE = "#f7f7f7";
 const DARK = "#0d0d0d";
 

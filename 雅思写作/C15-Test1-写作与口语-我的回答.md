@@ -29,3 +29,16 @@ Write at least 150 words.
 ## 我的回答
 
 This chart shows  five  Australian cities ：Sydney、Melbourne、Brisbane、Adelaide、Hobart about people's coffee and tea buying and drinking habits，exactly last 4 weeks they bought fresh coffee, bought instant coffee, and went to a coffee shop to drink coffee or tea.
+
+
+## Writing Task 2｜买房重于租房（原因＋积极消极）
+
+> In some countries, owning a home rather than renting one is very important for people.
+>
+> Why might this be the case?
+>
+> Do you think this is a positive or negative situation?
+
+Give reasons for your answer and include any relevant examples from your own knowledge or experience.
+
+Write at least 250 words.

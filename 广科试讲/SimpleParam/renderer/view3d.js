@@ -7,13 +7,13 @@ import { CHECKER_CELLS, CHECKER_LIM } from "./core/tutte.js";
 
 THREE.ColorManagement.enabled = false;
 
-const BG = 0xe5e7eb;
+const BG = 0xe8e8e8;
 const INITIAL_ELEV = 18.0;
 const INITIAL_AZIM = -70.0;
 const FIT_RATIO = 0.88;
 
-/** 3D 三角网格边内芯的屏幕空间粗细（像素）。 */
-const EDGE_WIDTH = 0.9;
+/** 3D 三角网格边的屏幕空间粗细（像素）。 */
+const EDGE_WIDTH = 0.6;
 
 const VERTEX_SHADER = /* glsl */ `
   attribute vec3 barycentric;
@@ -39,14 +39,15 @@ const FRAGMENT_SHADER = /* glsl */ `
   varying vec3 vBary;
   void main() {
     float ndl = abs(dot(normalize(vNormal), normalize(uLight)));
-    float shade = 0.42 + 0.58 * ndl;
+    float shade = 0.64 + 0.36 * smoothstep(0.0, 1.0, ndl);
     float gray;
     if (uUseUV > 0.5) {
+      // 低对比灰白棋盘：既能看出棋盘格，又保持参考图那种白/浅灰分面观感
       vec2 c = floor((vUv + uLim) / (2.0 * uLim) * uCells);
       float white = mod(c.x + c.y, 2.0) < 0.5 ? 1.0 : 0.0;
-      gray = mix(0.05, 0.97, white) * shade;
+      gray = mix(0.72, 1.0, white) * shade;
     } else {
-      gray = 0.45 + 0.55 * shade;
+      gray = shade;
     }
 
     // 三角形重心坐标 → 到最近边的屏幕像素距离：
@@ -56,12 +57,9 @@ const FRAGMENT_SHADER = /* glsl */ `
     vec3 d = max(fwidth(vBary), vec3(1e-6));
     vec3 px = vBary / d;
     float dist = min(min(px.x, px.y), px.z);
-    float core = 1.0 - smoothstep(0.0, uEdgeWidth, dist);
-    float halo = 1.0 - smoothstep(0.0, uEdgeWidth * 2.2, dist);
+    float core = 1.0 - smoothstep(uEdgeWidth - 0.5, uEdgeWidth + 0.5, dist);
 
-    // 网格边只做轻度提亮/压暗，棋盘格的黑白对比仍然透得出来
-    gray = mix(gray, 0.92, halo * 0.45);
-    gray = mix(gray, 0.18, core * 0.75);
+    gray = mix(gray, 0.16, core * 0.82);
 
     gl_FragColor = vec4(vec3(gray), 1.0);
   }
@@ -313,7 +311,7 @@ export class View3D {
       lineGeometry.setPositions(loop);
       this.lineMaterial = new LineMaterial({
         color: 0xdc143c,
-        linewidth: 2.4,
+        linewidth: 1.8,
         depthTest: true,
       });
       this.boundaryLine = new Line2(lineGeometry, this.lineMaterial);
