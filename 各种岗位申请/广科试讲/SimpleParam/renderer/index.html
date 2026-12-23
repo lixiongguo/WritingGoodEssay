@@ -28,6 +28,14 @@
         <select id="model-select" class="model-select"></select>
 
         <button id="btn-refresh" class="btn" type="button">刷新模型列表</button>
+        <label class="check-field" for="chk-smooth">
+          <input id="chk-smooth" type="checkbox" />
+          <span>3D 模型平滑渲染</span>
+        </label>
+        <label class="check-field" for="chk-boundary">
+          <input id="chk-boundary" type="checkbox" checked />
+          <span>高亮边界</span>
+        </label>
         <button id="btn-run" class="btn primary" type="button">运行 Tutte 参数化</button>
 
         <div class="field-label">计算信息</div>
@@ -41,7 +49,7 @@
         </section>
         <section class="view-card">
           <h2 id="title-2d" class="view-title">
-            Tutte 参数化：黑白棋盘格纹理，内部顶点 = 邻居平均（<span class="math">k<sub>ij</sub> ≡ 1</span>）
+            Tutte 参数化：展开后的平面图，内部顶点 = 邻居平均（<span class="math">k<sub>ij</sub> ≡ 1</span>）
           </h2>
           <div id="view2d-wrap" class="viewport">
             <canvas id="view2d"></canvas>

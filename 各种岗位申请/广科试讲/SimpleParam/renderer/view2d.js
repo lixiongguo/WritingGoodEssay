@@ -1,8 +1,6 @@
-import { CHECKER_CELLS, CHECKER_LIM, CHECKER_ALPHA } from "./core/tutte.js";
+import { CHECKER_LIM } from "./core/tutte.js";
 
 const BG = "#e8e8e8";
-const WHITE = "#f7f7f7";
-const DARK = "#0d0d0d";
 
 export class View2D {
   constructor(canvas) {
@@ -65,21 +63,6 @@ export class View2D {
       triPath.lineTo(toX(pc[0]), toY(pc[1]));
       triPath.closePath();
     }
-
-    // 棋盘格纹理：仅在展平网格内部，半透明叠在底色上
-    ctx.save();
-    ctx.clip(triPath);
-    ctx.globalAlpha = CHECKER_ALPHA;
-    const cell = side / CHECKER_CELLS;
-    for (let i = 0; i < CHECKER_CELLS; i++) {
-      for (let j = 0; j < CHECKER_CELLS; j++) {
-        const white = (i + j) % 2 === 0;
-        ctx.fillStyle = white ? WHITE : DARK;
-        const jTop = CHECKER_CELLS - 1 - j;
-        ctx.fillRect(x0 + i * cell, y0 + jTop * cell, cell + 0.5, cell + 0.5);
-      }
-    }
-    ctx.restore();
 
     // 展平三角网格：白色底描边 + 深色细线双描
     ctx.lineJoin = "round";

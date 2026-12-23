@@ -17,11 +17,13 @@ const EDGE_WIDTH = 0.6;
 
 const VERTEX_SHADER = /* glsl */ `
   attribute vec3 barycentric;
+  attribute vec3 smoothNormal;
+  uniform float uSmooth;
   varying vec3 vNormal;
   varying vec2 vUv;
   varying vec3 vBary;
   void main() {
-    vNormal = normal;
+    vNormal = normalize(mix(normal, smoothNormal, uSmooth));
     vUv = uv;
     vBary = barycentric;
     gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
@@ -30,6 +32,7 @@ const VERTEX_SHADER = /* glsl */ `
 
 const FRAGMENT_SHADER = /* glsl */ `
   uniform float uUseUV;
+  uniform float uSmooth;
   uniform float uCells;
   uniform float uLim;
   uniform vec3 uLight;
@@ -57,7 +60,7 @@ const FRAGMENT_SHADER = /* glsl */ `
     vec3 d = max(fwidth(vBary), vec3(1e-6));
     vec3 px = vBary / d;
     float dist = min(min(px.x, px.y), px.z);
-    float core = 1.0 - smoothstep(uEdgeWidth - 0.5, uEdgeWidth + 0.5, dist);
+    float core = (1.0 - smoothstep(uEdgeWidth - 0.5, uEdgeWidth + 0.5, dist)) * (1.0 - uSmooth);
 
     gray = mix(gray, 0.16, core * 0.82);
 
@@ -97,9 +100,12 @@ export class View3D {
     this.controls.maxPolarAngle = Math.PI - 0.06;
     this.controls.target.set(0, 0, 0);
 
+    this.smooth = false;
+    this.showBoundary = true;
     this.material = new THREE.ShaderMaterial({
       uniforms: {
         uUseUV: { value: 0 },
+        uSmooth: { value: 0 },
         uCells: { value: CHECKER_CELLS },
         uLim: { value: CHECKER_LIM },
         uLight: { value: new THREE.Vector3(0, -1, 0) },
@@ -234,6 +240,8 @@ export class View3D {
     const uvs = new Float32Array(n * 6);
     // 重心坐标：用于在片元着色阶段画出等宽的三角网格边
     const barycentric = new Float32Array(n * 9);
+    // 顶点法线累加（未归一化的叉积 = 面积加权），用于平滑着色
+    const vnAcc = new Float64Array(verts.length * 3);
     for (let t = 0; t < n; t++) {
       const [a, b, c] = tris[t];
       const p0 = [
@@ -261,6 +269,14 @@ export class View3D {
       let ny = uz * vx - ux * vz;
       let nz = ux * vy - uy * vx;
       const len = Math.hypot(nx, ny, nz);
+      const fx = nx;
+      const fy = ny;
+      const fz = nz;
+      for (const vi of [a, b, c]) {
+        vnAcc[vi * 3] += fx;
+        vnAcc[vi * 3 + 1] += fy;
+        vnAcc[vi * 3 + 2] += fz;
+      }
       if (len > 1e-12) {
         nx /= len;
         ny /= len;
@@ -283,9 +299,38 @@ export class View3D {
       }
     }
 
+    // 每个顶点的平滑法线（归一化面积加权和），按三角形角点展开
+    const smoothNormals = new Float32Array(n * 9);
+    const vnUnit = new Float64Array(verts.length * 3);
+    for (let vi = 0; vi < verts.length; vi++) {
+      const x = vnAcc[vi * 3];
+      const y = vnAcc[vi * 3 + 1];
+      const z = vnAcc[vi * 3 + 2];
+      const l = Math.hypot(x, y, z);
+      if (l > 1e-12) {
+        vnUnit[vi * 3] = x / l;
+        vnUnit[vi * 3 + 1] = y / l;
+        vnUnit[vi * 3 + 2] = z / l;
+      }
+    }
+    for (let t = 0; t < n; t++) {
+      const tri = tris[t];
+      const base = t * 9;
+      for (let k = 0; k < 3; k++) {
+        const vi = tri[k];
+        smoothNormals[base + k * 3] = vnUnit[vi * 3];
+        smoothNormals[base + k * 3 + 1] = vnUnit[vi * 3 + 1];
+        smoothNormals[base + k * 3 + 2] = vnUnit[vi * 3 + 2];
+      }
+    }
+
     const geometry = new THREE.BufferGeometry();
     geometry.setAttribute("position", new THREE.BufferAttribute(positions, 3));
     geometry.setAttribute("normal", new THREE.BufferAttribute(normals, 3));
+    geometry.setAttribute(
+      "smoothNormal",
+      new THREE.BufferAttribute(smoothNormals, 3)
+    );
     geometry.setAttribute("barycentric", new THREE.BufferAttribute(barycentric, 3));
     this.uvAttribute = new THREE.BufferAttribute(uvs, 2);
     geometry.setAttribute("uv", this.uvAttribute);
@@ -318,6 +363,7 @@ export class View3D {
       this.boundaryLine.computeLineDistances();
       this.boundaryLine.frustumCulled = false;
       this.boundaryLine.renderOrder = 2;
+      this.boundaryLine.visible = this.showBoundary;
       this.scene.add(this.boundaryLine);
     }
 
@@ -325,6 +371,16 @@ export class View3D {
     const h = this.container.clientHeight;
     if (w && h) this.updateFrustum(w, h);
     this.mesh.visible = true;
+  }
+
+  setSmooth(enabled) {
+    this.smooth = !!enabled;
+    this.material.uniforms.uSmooth.value = this.smooth ? 1 : 0;
+  }
+
+  setBoundaryVisible(enabled) {
+    this.showBoundary = !!enabled;
+    if (this.boundaryLine) this.boundaryLine.visible = this.showBoundary;
   }
 
   setUV(uv) {

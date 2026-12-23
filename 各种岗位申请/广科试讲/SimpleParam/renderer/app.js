@@ -5,6 +5,8 @@ import { View2D } from "./view2d.js";
 
 const els = {
   select: document.getElementById("model-select"),
+  chkSmooth: document.getElementById("chk-smooth"),
+  chkBoundary: document.getElementById("chk-boundary"),
   btnRefresh: document.getElementById("btn-refresh"),
   btnRun: document.getElementById("btn-run"),
   stats: document.getElementById("stats"),
@@ -29,6 +31,8 @@ const state = {
 
 const view3d = new View3D(els.view3d);
 const view2d = new View2D(els.view2d);
+view3d.setSmooth(els.chkSmooth.checked);
+view3d.setBoundaryVisible(els.chkBoundary.checked);
 
 let suppressChange = false;
 let toastTimer = null;
@@ -231,6 +235,14 @@ els.select.addEventListener("change", () => {
   if (suppressChange || state.busy) return;
   hideToast();
   loadModel(els.select.value);
+});
+
+els.chkSmooth.addEventListener("change", () => {
+  view3d.setSmooth(els.chkSmooth.checked);
+});
+
+els.chkBoundary.addEventListener("change", () => {
+  view3d.setBoundaryVisible(els.chkBoundary.checked);
 });
 
 els.btnRefresh.addEventListener("click", () => {

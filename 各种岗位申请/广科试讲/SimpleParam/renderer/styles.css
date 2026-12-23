@@ -136,6 +136,24 @@ body {
   box-shadow: none;
 }
 
+.check-field {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 2px 1px;
+  font-size: 13px;
+  color: #374151;
+  cursor: pointer;
+}
+
+.check-field input[type="checkbox"] {
+  width: 15px;
+  height: 15px;
+  margin: 0;
+  accent-color: #2563eb;
+  cursor: pointer;
+}
+
 .stats {
   flex: 1;
   min-height: 190px;
